@@ -1,4 +1,5 @@
 """Local-only authentication review console."""
+import casebook
 import base64
 import csv
 import io
@@ -22,6 +23,7 @@ app = Flask(__name__)
 app.config["MAX_CONTENT_LENGTH"] = 1500000
 TOKEN = secrets.token_urlsafe(32)
 HOST = "127.0.0.1:8765"
+prepare = casebook.install(app, TOKEN)
 
 
 @app.before_request
@@ -141,7 +143,7 @@ def review(mode):
             hits = [0] * len(current)
         else:
             abort(404)
-        return jsonify(analyze(history,current,hits))
+        return jsonify(prepare(analyze(history,current,hits), mode))
     except LogError as exc:
         return jsonify(error=str(exc)), 400
     except (ValueError, csv.Error, KeyError, OSError, subprocess.TimeoutExpired):
@@ -161,11 +163,17 @@ def explain():
     keys = ["failed","success","sources","hits"]
     if not isinstance(data,dict) or any(type(data.get(k)) is not int or not 0 <= data[k] <= 999999999 for k in keys):
         abort(400)
-    prompt = ("Give two concise defensive logon triage checks and one uncertainty. "
+    question = data.get("question", "")
+    if not isinstance(question, str) or len(question) > 400:
+        abort(400)
+    prompt = ("You are a defensive analyst. Answer the question using the counts. "
+              "Quote the failed and successful counts. Give two specific checks and one limitation. "
+              "Do not invent usernames, networks or lockouts. "
+              "Question: " + question + ". "
               "Do not infer compromise. Hits are watchlist matches. Counts: " +
               json.dumps({k:data[k] for k in keys}))
     payload = json.dumps(dict(model="llama3.2:1b",prompt=prompt,stream=False,
-                              options=dict(num_predict=180))).encode()
+                              options=dict(num_predict=300,temperature=0.2))).encode()
     try:
         client = build_opener(ProxyHandler({}), NoRedirect())
         req = Request("http://127.0.0.1:11434/api/generate",payload,{"Content-Type":"application/json"})

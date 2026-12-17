@@ -1,4 +1,8 @@
-# Security Lab Pro
+# Security Lab Pro 4.0 RC1
+
+[Windows launch and pilot checklist](PILOT.md) · [Local case management](casebook.py) · [Windows build script](Build-Windows.cmd)
+
+Review logon counts, inspect triage scores, ask a local model a question, save a case and export its PDF. Designed for a single trusted operator. The Windows installer build is unverified.
 
 > A defensive security monitoring lab for learning SOC workflows, network visibility and incident response.
 
@@ -22,7 +26,7 @@ The launcher creates an isolated .lab-env folder and installs Flask and scikit-l
 | Start live | Refreshes Windows counts every 60 seconds until stopped or the page closes |
 | Watchlist | Checks exact IPs from your own list, one per line, against observed Windows addresses |
 | Inspect | Shows suggested manual checks for the selected window |
-| Ask local Ollama | Sends four aggregate counts to the local model on demand |
+| Ask local Ollama | Sends your question and four aggregate counts to the local model on demand |
 | Export CSV | Downloads all current rows regardless of the filter |
 | Print / PDF | Prints the filtered table and summary. Choose Save as PDF in the print dialog |
 
@@ -35,8 +39,8 @@ For optional AI explanations, install Ollama locally, run `ollama pull llama3.2:
 In an isolated Python environment, run
 
 ```sh
-python -m pip install "Flask>=3.1,<4" scikit-learn==1.8.0
-python -m unittest test_soc_report test_dashboard
+python -m pip install "Flask>=3.1,<4" scikit-learn==1.8.0 "reportlab>=4.4,<5"
+python -m unittest test_soc_report test_dashboard test_cases
 python dashboard.py
 ```
 

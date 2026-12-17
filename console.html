@@ -4,8 +4,14 @@
 *{box-sizing:border-box}body{background:#080f1b;color:#e9f1ff;font:15px/1.55 system-ui;margin:auto;max-width:1190px;padding:22px}header,nav,.line{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}header{border-bottom:1px solid #273449;padding-bottom:19px}strong{font-size:19px}small,label,summary,#stamp{color:#9db2cf}small{letter-spacing:1.3px;font-weight:600}h1{font-size:clamp(25px,4vw,38px);margin:24px 0 4px;letter-spacing:-1px}h2{font-size:18px;margin:0 0 12px}section,details,.tile{background:#101c2e;border:1px solid #263852;border-radius:14px;padding:19px;margin:15px 0}nav{justify-content:flex-start;margin:18px 0}button,select,input,textarea{font:inherit;background:#192a41;color:inherit;border:1px solid #39506d;border-radius:8px;padding:9px 13px;max-width:100%}button,summary,select{cursor:pointer}button:hover,button:focus,tr:hover{background:#263f5b}button.primary{background:#68e7cb;color:#092522;font-weight:700}button:disabled{opacity:.5}.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}.tile{margin:0}.tile b{display:block;font-size:29px}.High,#error{color:#ff9087}.Review{color:#ffc86c}.Typical,em{color:#68e7cb;font-style:normal}.Unscored{color:#bdc6db}.scroll{overflow:auto;max-height:430px}table{width:100%;border-collapse:collapse;text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}td,th{padding:11px;border-bottom:1px solid #27364b}th{position:sticky;top:0;background:#16253a;color:#b6c8df}td:first-child,th:first-child{text-align:left}canvas{width:100%;height:195px;display:block}#answer{white-space:pre-wrap}label{display:block;margin:9px 0}input,textarea{display:block;margin-top:5px}#note{color:#b6c8df}#info{margin:8px 0}button.active{border-color:#68e7cb;color:#68e7cb}
 @media(max-width:720px){.stats{grid-template-columns:1fr 1fr}body{padding:12px}.tile{padding:12px}}
 @media print{body,section,.tile,th{background:white;color:black}button,nav,details,select,#assist,canvas,#legend{display:none!important}.scroll{max-height:none;overflow:visible}*{color:black!important}td,th{padding:3px;font-size:10px}tr{break-inside:avoid}th{position:static}}
+
+#score{padding:12px;background:#142b3c;border-left:3px solid #68e7cb}
+#book details{background:#0b1525}#book p{overflow-wrap:anywhere}
+#question,#book input{width:100%}#book button{margin:8px 6px 0 0}
+a{color:#7aeada}canvas{cursor:crosshair}
+@media print{#book,#banner,#privacy{display:none}}
 </style>
-<header><strong><em>◈</em> Security Lab Pro</strong><small>LOCAL WORKSPACE &nbsp; / &nbsp; 03</small></header>
+<header><strong><em>◈</em> Security Lab Pro</strong><small>LOCAL WORKSPACE &nbsp; / &nbsp; 04</small></header>
 <div class="line"><h1>Authentication review</h1><div><button id="download">Export CSV</button> <button id="print">Print / PDF</button></div></div>
 <div id="stamp" role="status"></div>
 <nav><button id="demo">Demo</button><button id="csv">CSV import</button><button id="windows">Windows logs</button><button id="live">Start live</button></nav>
@@ -16,14 +22,23 @@
 <label>Windows watchlist · one IP per line<textarea name="watch" rows="3" placeholder="192.0.2.10"></textarea></label>
 <button type="button" id="run" class="primary">Analyze CSV</button></form></details>
 <div id="error" role="alert"></div>
-<main hidden>
+<p id="banner" role="status"></p><main hidden>
 <div class="stats" id="stats"></div>
 <section><div class="line"><h2>Login activity</h2><small id="legend"><em>● SUCCESSFUL</em> &nbsp; <span class="High">● FAILED</span></small></div>
 <canvas aria-label="Login counts over time, also shown in the table"></canvas><div id="info"></div></section>
 <section><div class="line"><h2>Window details</h2><select aria-label="Priority filter" id="filter"><option>All</option><option>High</option><option>Review</option><option>Typical</option><option>Unscored</option></select></div>
-<div class="scroll"><table><thead><tr><th>Window</th><th>Failed</th><th>Success</th><th>Sources</th><th>IP hits</th><th>AI outlier</th><th>Priority</th><th>Inspect</th></tr></thead><tbody></tbody></table></div>
+<div class="scroll"><table><thead><tr><th>Window / local time</th><th>Failed</th><th>Success</th><th>Sources</th><th>IP hits</th><th>AI outlier</th><th>Priority</th><th>Inspect</th></tr></thead><tbody></tbody></table></div>
 <p id="note">High indicates a watchlist match or a model outlier with at least 20 failures. Review indicates either an outlier or at least 20 failures. IP matching applies only to Windows. Verify alerts against local evidence.</p></section>
-<section id="assist"><h2 id="chosen"></h2><p id="advice"></p><button id="ai">Ask local Ollama</button><p id="answer"></p></section></main>
+<section id="assist"><h2 id="chosen"></h2><div id="score"></div><p id="advice"></p><button id="save" class="primary">Save as case</button>
+<p><a href="#book">View case history</a> · <a href="https://attack.mitre.org/techniques/T1110/" target="_blank" rel="noreferrer">ATT&amp;CK T1110 reference</a> · Investigate repeated failures before assigning a technique.</p>
+<label>Ask about these counts · omit names and secrets<input maxlength="400" id="question" placeholder="What evidence would help explain these failures?"></label>
+<button id="ai">Ask local Ollama</button><p id="answer"></p></section></main>
+<section id="book"><div class="line"><h2>Case history</h2><button id="refresh">Refresh cases</button></div>
+<p>Saved on this computer. Use a case reference instead of names or credentials. Notes remain in history.</p>
+<div id="feedback" role="status"></div><div id="records"></div></section>
+<details id="privacy"><summary>Small business response checklist</summary>
+<p>Confirm the source and time. Check for expected maintenance or a changed password. Compare with authorized sign-in records and confirm unexpected activity with the account owner through a known channel.</p>
+<p>For a credible incident, contact your IT lead, preserve relevant records and follow your approved account recovery process. Record actions and the reason for closure. Keep reports in approved storage.</p></details>
 <script nonce="LABTOKEN">
 const $=id=>document.getElementById(id),q=s=>document.querySelector(s)
 let rows=[],selected,timer,busy=false,version=0
@@ -50,8 +65,11 @@ async function load(mode){
  $('info').textContent='Windows 1–'+rows.length+' · Oldest to newest · '+(data.scored?'Isolation Forest':'Model paused because baseline lacks variation')+(timer?' · Refreshing every 60 seconds':'')
  const sum=k=>rows.reduce((s,r)=>s+r[k],0)
  $('stats').innerHTML=[['FAILED',sum('failed')],['SUCCESSFUL',sum('success')],['HIGH',rows.filter(r=>r.level==='High').length],['REVIEW',rows.filter(r=>r.level==='Review').length]].map(([k,n])=>'<div class="tile"><small>'+k+'</small><b>'+n.toLocaleString()+'</b></div>').join('')
+ const high=rows.filter(r=>r.level==='High').length
+ $('banner').textContent=high?label+' · '+high+' high-priority windows. Select a bar or Inspect to review.':'No high-priority windows in this sample.'
+ $('banner').className=high?'High':'Typical'
  $('filter').value='All';table();draw();choose(rows.find(r=>r.level==='High')||rows.find(r=>r.level==='Review')||rows[0])
- }catch(e){stop();$('error').textContent=e.message+' Previous results cleared.';rows=[];version++;q('main').hidden=true;$('stamp').textContent='No current results'}
+ }catch(e){$('banner').textContent='';stop();$('error').textContent=e.message+' Previous results cleared.';rows=[];version++;q('main').hidden=true;$('stamp').textContent='No current results'}
  finally{busy=false}
 }
 function draw(){
@@ -63,23 +81,31 @@ function draw(){
  const dx=(w-145)/rows.length
  rows.forEach((r,i)=>['success','failed'].forEach((k,j)=>{c.fillStyle=j?'#ff9087':'#68e7cb';let height=r[k]/max*324;c.fillRect(138+dx*(i+.1+j*.4),354-height,Math.max(.5,dx*.36),height)}))
 }
+function period(r){
+ if(r.mode!=='windows')return ''
+ const t=Date.parse(r.at)-(12-r.window)*300000
+ const fmt=x=>new Date(x).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})
+ return ' · ~'+fmt(t-300000)+'–'+fmt(t)
+}
 function table(){
  const shown=rows.filter(r=>$('filter').value==='All'||r.level===$('filter').value)
- q('tbody').innerHTML=shown.map(r=>'<tr><td>'+r.window+'</td><td>'+r.failed+'</td><td>'+r.success+'</td><td>'+r.sources+'</td><td>'+r.hits+'</td><td>'+(r.scored===false?'N/A':r.anomaly?'Yes':'No')+'</td><td class="'+r.level+'">'+r.level+'</td><td><button data-id="'+r.window+'">Inspect</button></td></tr>').join('')||'<tr><td colspan="8">No matching windows</td></tr>'
+ q('tbody').innerHTML=shown.map(r=>'<tr><td>'+r.window+period(r)+'</td><td>'+r.failed+'</td><td>'+r.success+'</td><td>'+r.sources+'</td><td>'+r.hits+'</td><td>'+(r.scored===false?'N/A':r.anomaly?'Yes':'No')+'</td><td class="'+r.level+'">'+r.level+'</td><td><button data-id="'+r.window+'">Inspect</button></td></tr>').join('')||'<tr><td colspan="8">No matching windows</td></tr>'
 }
 function choose(r){
- selected=r;version++;$('chosen').textContent='Analyst notes · Window '+r.window;$('answer').textContent=''
+ selected=r;version++;$('chosen').textContent='Analyst notes · Window '+r.window+period(r);$('answer').textContent=''
+ $('score').textContent=r.score+' / 100 triage points · '+(r.reasons.join(' · ')||'No rule triggered')+' · '+r.failed+' failed, '+r.success+' successful, '+r.sources+' sources. This score is not a probability.'
+ $('question').value=''
  $('advice').textContent=(r.hits?'Validate the matched addresses against the watchlist owner. ':'')+(r.failed?'Compare failures with scheduled jobs and check for subsequent successful logins.':'Confirm expected activity and logging coverage.')+' An alert alone cannot establish compromise.'
 }
-q('tbody').onclick=e=>{if(e.target.dataset.id)choose(rows[Number(e.target.dataset.id)-1])}
+q('tbody').onclick=e=>{if(e.target.dataset.id&&!busy){if(timer)$('live').click();choose(rows[Number(e.target.dataset.id)-1]);$('assist').scrollIntoView()}}
 $('ai').onclick=async()=>{
- const v=version;$('answer').textContent='Waiting for local model…'
- try{let a=await post('/explain',JSON.stringify(selected),true);if(v===version)$('answer').textContent='AI draft · Verify before use\n'+a.answer}
+ if(timer)$('live').click();const v=version;$('answer').textContent='Waiting for local model…'
+ try{let a=await post('/explain',JSON.stringify({...selected,question:$('question').value}),true);if(v===version)$('answer').textContent='AI draft · Verify before use\n'+a.answer}
  catch(e){if(v===version)$('answer').textContent=e.message}
 }
 $('download').onclick=()=>{
  if(!rows.length)return
- let keys=Object.keys(rows[0]),a=document.createElement('a')
+ let keys=Object.keys(rows[0]).filter(k=>k!=="proof"&&k!=="reasons"),a=document.createElement('a')
  a.href=URL.createObjectURL(new Blob([[keys.join(','),...rows.map(r=>keys.map(k=>r[k]).join(','))].join('\r\n')],{type:'text/csv'}))
  a.download='authentication-review.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)
 }
@@ -88,5 +114,41 @@ $('filter').onchange=table;window.onresize=draw
 $('csv').onclick=()=>{$('files').open=true;$('files').scrollIntoView()}
 for(let [id,m] of [['run','csv'],['demo','demo'],['windows','windows']])$(id).onclick=()=>{if(!busy){stop();load(m)}}
 $('live').onclick=()=>{if(timer){stop();$('info').textContent=$('info').textContent.split(' · Refreshing')[0];return}if(!busy){timer=setInterval(()=>load('windows'),60000);$('live').textContent='Stop live';load('windows')}}
+q('canvas').onclick=e=>{
+ if(!rows.length)return
+ const i=Math.floor((e.offsetX*2-138)*rows.length/(e.target.width-145))
+ if(rows[i]&&!busy){if(timer)$('live').click();choose(rows[i]);$('assist').scrollIntoView()}
+}
+function element(tag,text){
+ const el=document.createElement(tag);el.textContent=text;return el
+}
+async function cases(body={}){
+ try{
+ const list=await post('/cases',JSON.stringify(body),true)
+ $('feedback').textContent=list.length+' saved · '+list.filter(c=>c.state!=='Resolved').length+' active'
+ $('records').replaceChildren()
+ for(const c of list){
+ const r=c.data,box=element('details','')
+ box.append(element('summary','#'+c.id+' · '+c.state+' · '+r.mode+' · '+r.level+' · '+r.at))
+ box.append(element('p','Window '+r.window+' · '+r.failed+' failed / '+r.success+' successful · '+r.score+' points · '+r.reasons.join(' / ')))
+ for(const h of c.history)box.append(element('p',h.created+' · '+h.state+' · '+h.note))
+ const state=element('select',''),note=element('input',''),update=element('button','Add update'),pdf=element('button','Download PDF')
+ state.setAttribute('aria-label','Case status')
+ for(const name of ['Open','Investigating','Resolved'])state.add(new Option(name,name))
+ state.value=c.state;note.placeholder='Action or closure reason · English text';note.maxLength=500
+ note.setAttribute('aria-label','Analyst note')
+ update.onclick=()=>cases({id:c.id,state:state.value,note:note.value})
+ pdf.onclick=async()=>{
+ const res=await fetch('/cases/'+c.id+'/pdf',{method:'POST',headers:{'X-Lab':'LABTOKEN'}})
+ if(!res.ok){$('feedback').textContent='Report export failed. Refresh and retry.';return}
+ const a=element('a','');a.href=URL.createObjectURL(await res.blob());a.download='case-'+c.id+'.pdf';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)
+ }
+ box.append(state,note,update,pdf);$('records').append(box)
+ }
+ }catch(e){$('feedback').textContent=e.message}
+}
+$('refresh').onclick=()=>cases()
+$('save').onclick=async()=>{await cases({proof:selected.proof});$('book').scrollIntoView()}
+cases()
 load('demo')
 </script></html>
