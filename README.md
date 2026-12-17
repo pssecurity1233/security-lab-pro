@@ -1,4 +1,23 @@
-# Security Lab Pro 4.0 RC1
+# Security Lab Pro | Windows device monitoring pilot
+
+## Check this PC
+
+Start the dashboard with `.\\Start-Lab.cmd` from the repository folder. Windows device health runs immediately and repeats 15 minutes after each check while the server runs. No startup task or system service is installed. Stop with Ctrl+C. Authentication demo data is opt-in.
+
+| PowerShell command from the source checkout | Result |
+|---|---|
+| `python device.py check` | One read-only snapshot, opens an HTML report |
+| `python device.py watch` | Continuous snapshots in the terminal until Ctrl+C |
+| `.\\Scan-Quick.cmd` | Request a Microsoft Defender quick scan and open the resulting device review |
+| `.\\Scan-Full.cmd` | Request a Microsoft Defender full scan and open the resulting device review |
+
+Run only one antivirus scan at a time. Existing Defender settings and exclusions apply. Defender may quarantine files under its existing policy. Check Windows Security → Protection history for actual remediation. An advanced scan end time is supporting evidence only. If blocked by policy, use Windows Security or consult the administrator. Do not elevate the dashboard.
+
+The 18 checks cover Defender status, signatures and events, antivirus registration, firewall profiles, system disk encryption, Secure Boot, Remote Desktop, hotfix history, sign-in failures, cleared logs, TCP activity and startup entries. Event checks use the last 24 hours and cap results at 1,001 per query. Network and startup entries are snapshots, not malware classifications. Active alerts need immediate investigation. Review findings describe potential changes. Unknown checks are unresolved. No automatic configuration changes are applied.
+
+Reports are local plaintext HTML under `%LOCALAPPDATA%\\SecurityLabPro\\Reports`. Open latest.html or use Download device report. Print to PDF if needed. Keep reports private because they can include software names and security settings. Up to 96 timestamped reports are retained, shared across manual and recurring checks. Save an important scan report separately before the next refresh. This console cannot prove a device is clean or detect every threat. Validate on Windows before business use.
+
+Run `python -m unittest test_device test_cases test_dashboard test_soc_report` in the dashboard environment. The Windows collector requires live validation.
 
 [Windows launch and pilot checklist](PILOT.md) · [Local case management](casebook.py) · [Windows build script](Build-Windows.cmd)
 

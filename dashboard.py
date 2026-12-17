@@ -1,5 +1,7 @@
 """Local-only authentication review console."""
 import casebook
+import device
+import threading
 import base64
 import csv
 import io
@@ -24,6 +26,7 @@ app.config["MAX_CONTENT_LENGTH"] = 1500000
 TOKEN = secrets.token_urlsafe(32)
 HOST = "127.0.0.1:8765"
 prepare = casebook.install(app, TOKEN)
+device.install(app)
 
 
 @app.before_request
@@ -185,6 +188,7 @@ def explain():
 
 if __name__ == "__main__":
     server = make_server("127.0.0.1",8765,app,threaded=True)
+    threading.Thread(target=device.monitor, daemon=True).start()
     url = "http://" + HOST
     print("Security Lab Pro",url,"| Ctrl+C to stop",flush=True)
     if "--desktop" in sys.argv:

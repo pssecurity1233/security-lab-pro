@@ -1,5 +1,5 @@
 <!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Security Lab Pro | Authentication</title>
+<title>Security Lab Pro | Windows device</title>
 <style>
 *{box-sizing:border-box}body{background:#080f1b;color:#e9f1ff;font:15px/1.55 system-ui;margin:auto;max-width:1190px;padding:22px}header,nav,.line{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}header{border-bottom:1px solid #273449;padding-bottom:19px}strong{font-size:19px}small,label,summary,#stamp{color:#9db2cf}small{letter-spacing:1.3px;font-weight:600}h1{font-size:clamp(25px,4vw,38px);margin:24px 0 4px;letter-spacing:-1px}h2{font-size:18px;margin:0 0 12px}section,details,.tile{background:#101c2e;border:1px solid #263852;border-radius:14px;padding:19px;margin:15px 0}nav{justify-content:flex-start;margin:18px 0}button,select,input,textarea{font:inherit;background:#192a41;color:inherit;border:1px solid #39506d;border-radius:8px;padding:9px 13px;max-width:100%}button,summary,select{cursor:pointer}button:hover,button:focus,tr:hover{background:#263f5b}button.primary{background:#68e7cb;color:#092522;font-weight:700}button:disabled{opacity:.5}.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}.tile{margin:0}.tile b{display:block;font-size:29px}.High,#error{color:#ff9087}.Review{color:#ffc86c}.Typical,em{color:#68e7cb;font-style:normal}.Unscored{color:#bdc6db}.scroll{overflow:auto;max-height:430px}table{width:100%;border-collapse:collapse;text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}td,th{padding:11px;border-bottom:1px solid #27364b}th{position:sticky;top:0;background:#16253a;color:#b6c8df}td:first-child,th:first-child{text-align:left}canvas{width:100%;height:195px;display:block}#answer{white-space:pre-wrap}label{display:block;margin:9px 0}input,textarea{display:block;margin-top:5px}#note{color:#b6c8df}#info{margin:8px 0}button.active{border-color:#68e7cb;color:#68e7cb}
 @media(max-width:720px){.stats{grid-template-columns:1fr 1fr}body{padding:12px}.tile{padding:12px}}
@@ -12,9 +12,15 @@ a{color:#7aeada}canvas{cursor:crosshair}
 @media print{#book,#banner,#privacy{display:none}}
 </style>
 <header><strong><em>◈</em> Security Lab Pro</strong><small>LOCAL WORKSPACE &nbsp; / &nbsp; 04</small></header>
+<section id="endpoint">
+<div class="line"><h1>Windows device health</h1><button disabled id="deviceExport">Download device report</button></div>
+<p id="health" role="status">Collecting device checks…</p>
+<p id="totals"></p><div id="findings"></div>
+<p>Device checks repeat every 15 minutes while the server runs. For an antivirus scan use Scan-Quick.cmd or Scan-Full.cmd from the project folder. Open the resulting HTML report for scan status.</p>
+</section>
 <div class="line"><h1>Authentication review</h1><div><button id="download">Export CSV</button> <button id="print">Print / PDF</button></div></div>
 <div id="stamp" role="status"></div>
-<nav><button id="demo">Demo</button><button id="csv">CSV import</button><button id="windows">Windows logs</button><button id="live">Start live</button></nav>
+<nav><button id="demo">Synthetic demo</button><button id="csv">CSV import</button><button id="windows">Windows logs</button><button id="live">Start live</button></nav>
 <details id="files"><summary>CSV files and local watchlist</summary>
 <form id="inputs"><label>Baseline CSV · 30+ rows<input type="file" name="baseline" accept=".csv"></label>
 <label>Current CSV<input type="file" name="current" accept=".csv"></label>
@@ -150,5 +156,32 @@ async function cases(body={}){
 $('refresh').onclick=()=>cases()
 $('save').onclick=async()=>{await cases({proof:selected.proof});$('book').scrollIntoView()}
 cases()
-load('demo')
+let lastDevice=''
+async function health(){
+ try{
+ const d=await post('/device',null)
+ if(d.pending)return
+ if(lastDevice===d.time)return
+ lastDevice=d.time
+ $('deviceExport').disabled=false
+ $('health').textContent='Last check · '+d.time+' · '+(d.warning||d.scan)
+ $('totals').textContent=d.summary
+ $('findings').replaceChildren()
+ for(const r of d.checks){
+  const card=element('details','')
+  const title=element('summary',r.state+' · '+r.name)
+  title.className=({Urgent:'High',Review:'Review',OK:'Typical'})[r.state]||'Unscored'
+  card.open=['Urgent','Review'].includes(r.state)
+  card.append(title,element('p',r.detail),element('p',r.action))
+  $('findings').append(card)
+ }
+ }catch(e){lastDevice='';$('health').textContent='Monitor unavailable. Displayed results may be stale.';$('deviceExport').disabled=true}
+}
+$('deviceExport').onclick=async()=>{
+ const res=await fetch('/device/report',{method:'POST',headers:{'X-Lab':'LABTOKEN'}})
+ if(!res.ok)return
+ const a=element('a','');a.href=URL.createObjectURL(await res.blob());a.download='Windows-review.html';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)
+}
+health();setInterval(health,15000)
+$('stamp').textContent='Choose Windows logs, CSV import or a synthetic demonstration.'
 </script></html>
