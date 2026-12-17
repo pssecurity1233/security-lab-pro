@@ -31,6 +31,17 @@ Security Lab Pro explores how security monitoring components can work together i
 | [tests/](tests/) | Test sources |
 | [docs/](docs/) | Installation, API, playbook and tutorial documentation |
 
+## Run the status API locally
+
+From the repository root, in a Python virtual environment, run
+
+```sh
+python -m pip install Flask
+python -m flask --app modules/api/rest_api.py run --host 127.0.0.1 --port 8888
+```
+
+Open http://127.0.0.1:8888/api/v1/status to check for `{"status":"ok"}`. This starts the status endpoint only. Monitoring services need separate configuration.
+
 ## Development
 
 ```bash
