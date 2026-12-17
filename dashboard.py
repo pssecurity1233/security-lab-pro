@@ -1,4 +1,5 @@
 """Local-only authentication review console."""
+import base64
 import csv
 import io
 import ipaddress
@@ -45,16 +46,43 @@ def home():
     return (ROOT / "console.html").read_text(encoding="utf8").replace("LABTOKEN", TOKEN)
 
 
+class LogError(Exception):
+    """Safe user-facing errors. Never expose event data or PowerShell stderr."""
+
+
 def windows(watch):
     if sys.platform != "win32":
-        raise ValueError("Windows Security log requires a Windows computer.")
+        raise LogError("Windows Security logs require Windows.")
     exe = Path(os.environ["SystemRoot"]) / "System32/WindowsPowerShell/v1.0/powershell.exe"
-    result = subprocess.run([str(exe), "-NoProfile", "-NonInteractive", "-Command",
-                             (ROOT / "events.ps1").read_text(encoding="utf8")],
-                            capture_output=True, timeout=45)
+    script = (ROOT / "events.ps1").read_text(encoding="utf8")
+    # Preserve embedded quotes when crossing the Windows command line.
+    encoded = base64.b64encode(script.encode("utf-16-le")).decode("ascii")
+    try:
+        result = subprocess.run([str(exe), "-NoProfile", "-NonInteractive",
+                                 "-EncodedCommand", encoded],
+                                capture_output=True, timeout=45)
+    except subprocess.TimeoutExpired:
+        raise LogError("Security log read exceeded 45 seconds. Try CSV mode.")
+    except OSError:
+        raise LogError("Windows PowerShell could not start. Check installation and local policy.")
+    errors = {
+        2: "Over 50,000 events in six hours. Use aggregated CSV files.",
+        10: "Access denied to Security log. Use an account authorized to read it or CSV mode.",
+        11: "No 4624 or 4625 logons in six hours. Check audit settings and log retention.",
+        12: "Security log unavailable or hidden. Check access in Event Viewer.",
+        13: "The Windows Security log is disabled.",
+        14: "PowerShell could not read or parse Security events. Check Event Viewer and log permissions.",
+    }
     if result.returncode:
-        raise ValueError("Cannot read Security events. Check log access, audit settings and event volume.")
-    return aggregate(json.loads(result.stdout), watch)
+        raise LogError(errors.get(result.returncode, f"PowerShell failed (exit {result.returncode}). Check local policy."))
+    try:
+        data = json.loads(result.stdout.decode("utf-8-sig"))
+        events = [(int(r["slot"]), int(r["id"]), r["ip"]) for r in data]
+    except (ValueError, TypeError, KeyError):
+        raise LogError("Windows returned malformed event data. Verify the installed events.ps1 version.")
+    if not events:
+        raise LogError(errors[11])
+    return aggregate(events, watch)
 
 
 def aggregate(events, watch):
@@ -114,9 +142,11 @@ def review(mode):
         else:
             abort(404)
         return jsonify(analyze(history,current,hits))
+    except LogError as exc:
+        return jsonify(error=str(exc)), 400
     except (ValueError, csv.Error, KeyError, OSError, subprocess.TimeoutExpired):
         if mode == "windows":
-            return jsonify(error="Windows only. Check Security log permissions, recent activity, watchlist IPs and the 50,000-event limit."), 400
+            return jsonify(error="Check the watchlist for invalid IPs and verify events.ps1 exists."), 400
         return jsonify(error="Check both CSV headers, numeric counts and the 30-row baseline minimum."), 400
 
 

@@ -41,3 +41,16 @@ class DashboardTests(unittest.TestCase):
         response.read.return_value = b'{"response":"Check audit coverage"}'
         result = self.post("/explain", json=dict(failed=1,success=3,hits=0,sources=1))
         self.assertEqual(result.json["answer"], "Check audit coverage")
+
+    @patch("dashboard.subprocess.run")
+    def test_windows_reader(self, run):
+        import os
+        from dashboard import windows, LogError
+        with patch.dict(os.environ, {"SystemRoot":"C:/Windows"}), patch("dashboard.sys.platform", "win32"):
+            run.return_value.returncode = 0
+            run.return_value.stdout = b'[{"slot":71,"id":4625,"ip":"192.0.2.1"}]'
+            self.assertEqual(windows(set())[1][-1], [1,0,1])
+            for code, expected in [(10,"Access denied"),(11,"No 4624"),(2,"50,000")]:
+                run.return_value.returncode = code
+                with self.assertRaisesRegex(LogError, expected):
+                    windows(set())
