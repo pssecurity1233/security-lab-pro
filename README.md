@@ -4,6 +4,44 @@
 
 ![Status](https://img.shields.io/badge/Status-Lab%20Prototype-0E7490) ![Python](https://img.shields.io/badge/Python-3776AB?logo=python&logoColor=white) ![License](https://img.shields.io/badge/License-MIT-22C55E)
 
+## Authentication dashboard · Windows quick start
+
+Use Python 3.11 or 3.12. From the repository root in PowerShell, run
+
+```powershell
+.\Start-Lab.cmd
+```
+
+The launcher creates an isolated .lab-env folder and installs Flask and scikit-learn on first use. It opens an Edge app window or your default browser. If needed, visit http://127.0.0.1:8765. Keep the terminal open and press Ctrl+C there to stop. This is a local web application with a Windows launcher.
+
+| Control | What it does |
+|---|---|
+| Demo | Loads synthetic counts and highlights unusual windows |
+| CSV import | Reads two local aggregate CSVs in memory using the format below, up to 1.5 MB combined |
+| Windows logs | Reads six hours of Windows Security events 4624 and 4625 with existing user permissions |
+| Start live | Refreshes Windows counts every 60 seconds until stopped or the page closes |
+| Watchlist | Checks exact IPs from your own list, one per line, against observed Windows addresses |
+| Inspect | Shows suggested manual checks for the selected window |
+| Ask local Ollama | Sends four aggregate counts to the local model on demand |
+| Export CSV | Downloads all current rows regardless of the filter |
+| Print / PDF | Prints the filtered table and summary. Choose Save as PDF in the print dialog |
+
+Windows mode groups all logon types into five-minute windows. The first five hours train the model and the last hour supplies 12 review windows. Missing IPs count as logons only. Missing audit data can resemble inactivity. Constant history pauses model scoring. Reads stop above 50,000 events. The watchlist is user-managed and does not fetch external feeds. Priorities are lab heuristics. Review the evidence before taking action.
+
+For optional AI explanations, install Ollama locally, run `ollama pull llama3.2:1b` and keep the local service running. Model output is advisory. No cloud key is required. The dashboard runs without Ollama.
+
+### Other platforms and testing
+
+In an isolated Python environment, run
+
+```sh
+python -m pip install "Flask>=3.1,<4" scikit-learn==1.8.0
+python -m unittest test_soc_report test_dashboard
+python dashboard.py
+```
+
+Open http://127.0.0.1:8765. Demo and CSV modes work without Windows. Keep the console on loopback and operational data outside Git. The broader lab requirements are separate from this dashboard.
+
 ## Local AI report for SSH activity
 
 [Sample report](sample-report.md) · [Python code](soc_report.py) · [Tests](test_soc_report.py)

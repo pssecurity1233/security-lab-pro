@@ -11,22 +11,26 @@ FIELDS = ["failed_logins", "successful_logins", "distinct_sources"]
 
 def read_counts(path):
     with path.open(encoding="utf-8-sig", newline="") as stream:
-        rows = csv.reader(stream)
-        if next(rows, None) != FIELDS:
-            raise ValueError("Expected CSV header " + ",".join(FIELDS))
-        result = []
-        for i, row in enumerate(rows, 2):
-            if i > 10001:
-                raise ValueError("Limit each CSV to 10,000 windows")
-            if len(row) != 3 or any(not x.isdecimal() or len(x) > 9 for x in row):
-                raise ValueError(f"Invalid counts at row {i}")
-            failed, passed, sources = map(int, row)
-            if sources > failed + passed or bool(sources) != bool(failed + passed):
-                raise ValueError(f"Inconsistent source count at row {i}")
-            result.append([failed, passed, sources])
-        if not result:
-            raise ValueError("CSV contains no windows")
-        return result
+        return parse_counts(stream)
+
+
+def parse_counts(stream):
+    rows = csv.reader(stream)
+    if next(rows, None) != FIELDS:
+        raise ValueError("Expected CSV header " + ",".join(FIELDS))
+    result = []
+    for i, row in enumerate(rows, 2):
+        if i > 10001:
+            raise ValueError("Limit each CSV to 10,000 windows")
+        if len(row) != 3 or any(not x.isdecimal() or len(x) > 9 for x in row):
+            raise ValueError(f"Invalid counts at row {i}")
+        failed, passed, sources = map(int, row)
+        if sources > failed + passed or bool(sources) != bool(failed + passed):
+            raise ValueError(f"Inconsistent source count at row {i}")
+        result.append([failed, passed, sources])
+    if not result:
+        raise ValueError("CSV contains no windows")
+    return result
 
 
 def demo():

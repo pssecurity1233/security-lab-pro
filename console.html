@@ -1,0 +1,92 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Security Lab Pro | Authentication</title>
+<style>
+*{box-sizing:border-box}body{background:#080f1b;color:#e9f1ff;font:15px/1.55 system-ui;margin:auto;max-width:1190px;padding:22px}header,nav,.line{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}header{border-bottom:1px solid #273449;padding-bottom:19px}strong{font-size:19px}small,label,summary,#stamp{color:#9db2cf}small{letter-spacing:1.3px;font-weight:600}h1{font-size:clamp(25px,4vw,38px);margin:24px 0 4px;letter-spacing:-1px}h2{font-size:18px;margin:0 0 12px}section,details,.tile{background:#101c2e;border:1px solid #263852;border-radius:14px;padding:19px;margin:15px 0}nav{justify-content:flex-start;margin:18px 0}button,select,input,textarea{font:inherit;background:#192a41;color:inherit;border:1px solid #39506d;border-radius:8px;padding:9px 13px;max-width:100%}button,summary,select{cursor:pointer}button:hover,button:focus,tr:hover{background:#263f5b}button.primary{background:#68e7cb;color:#092522;font-weight:700}button:disabled{opacity:.5}.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}.tile{margin:0}.tile b{display:block;font-size:29px}.High,#error{color:#ff9087}.Review{color:#ffc86c}.Typical,em{color:#68e7cb;font-style:normal}.Unscored{color:#bdc6db}.scroll{overflow:auto;max-height:430px}table{width:100%;border-collapse:collapse;text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}td,th{padding:11px;border-bottom:1px solid #27364b}th{position:sticky;top:0;background:#16253a;color:#b6c8df}td:first-child,th:first-child{text-align:left}canvas{width:100%;height:195px;display:block}#answer{white-space:pre-wrap}label{display:block;margin:9px 0}input,textarea{display:block;margin-top:5px}#note{color:#b6c8df}#info{margin:8px 0}button.active{border-color:#68e7cb;color:#68e7cb}
+@media(max-width:720px){.stats{grid-template-columns:1fr 1fr}body{padding:12px}.tile{padding:12px}}
+@media print{body,section,.tile,th{background:white;color:black}button,nav,details,select,#assist,canvas,#legend{display:none!important}.scroll{max-height:none;overflow:visible}*{color:black!important}td,th{padding:3px;font-size:10px}tr{break-inside:avoid}th{position:static}}
+</style>
+<header><strong><em>◈</em> Security Lab Pro</strong><small>LOCAL WORKSPACE &nbsp; / &nbsp; 03</small></header>
+<div class="line"><h1>Authentication review</h1><div><button id="download">Export CSV</button> <button id="print">Print / PDF</button></div></div>
+<div id="stamp" role="status"></div>
+<nav><button id="demo">Demo</button><button id="csv">CSV import</button><button id="windows">Windows logs</button><button id="live">Start live</button></nav>
+<details id="files"><summary>CSV files and local watchlist</summary>
+<form id="inputs"><label>Baseline CSV · 30+ rows<input type="file" name="baseline" accept=".csv"></label>
+<label>Current CSV<input type="file" name="current" accept=".csv"></label>
+<p>Use equal intervals and the header <code>failed_logins,successful_logins,distinct_sources</code></p>
+<label>Windows watchlist · one IP per line<textarea name="watch" rows="3" placeholder="192.0.2.10"></textarea></label>
+<button type="button" id="run" class="primary">Analyze CSV</button></form></details>
+<div id="error" role="alert"></div>
+<main hidden>
+<div class="stats" id="stats"></div>
+<section><div class="line"><h2>Login activity</h2><small id="legend"><em>● SUCCESSFUL</em> &nbsp; <span class="High">● FAILED</span></small></div>
+<canvas aria-label="Login counts over time, also shown in the table"></canvas><div id="info"></div></section>
+<section><div class="line"><h2>Window details</h2><select aria-label="Priority filter" id="filter"><option>All</option><option>High</option><option>Review</option><option>Typical</option><option>Unscored</option></select></div>
+<div class="scroll"><table><thead><tr><th>Window</th><th>Failed</th><th>Success</th><th>Sources</th><th>IP hits</th><th>AI outlier</th><th>Priority</th><th>Inspect</th></tr></thead><tbody></tbody></table></div>
+<p id="note">High indicates a watchlist match or a model outlier with at least 20 failures. Review indicates either an outlier or at least 20 failures. IP matching applies only to Windows. Verify alerts against local evidence.</p></section>
+<section id="assist"><h2 id="chosen"></h2><p id="advice"></p><button id="ai">Ask local Ollama</button><p id="answer"></p></section></main>
+<script nonce="LABTOKEN">
+const $=id=>document.getElementById(id),q=s=>document.querySelector(s)
+let rows=[],selected,timer,busy=false,version=0
+async function post(path,body,json=false){
+ const res=await fetch(path,{method:'POST',headers:{'X-Lab':'LABTOKEN',...(json?{'Content-Type':'application/json'}:{})},body})
+ if(res.status===413)throw Error('Upload exceeds 1.5 MB.')
+ const data=await res.json()
+ if(!res.ok)throw Error(data.error||'Request failed')
+ return data
+}
+function stop(){clearInterval(timer);timer=null;$('live').textContent='Start live'}
+async function load(mode){
+ if(busy)return
+ busy=true;$('error').textContent='Analyzing…'
+ const form=new FormData($('inputs'))
+ if(mode!=='csv'){form.delete('baseline');form.delete('current')}
+ if(mode!=='windows')form.delete('watch')
+ try{
+ const data=await post('/review/'+mode,form)
+ rows=data.rows.map(r=>({...r,scored:data.scored}));version++;q('main').hidden=false;$('error').textContent=''
+ const label={demo:'Synthetic demo',csv:'Imported CSV',windows:'Windows Security · rolling five-minute windows'}[mode]
+ $('stamp').textContent=label+' · '+new Date().toLocaleString()+' · '+data.baseline+' baseline windows'
+ for(const key of ['demo','csv','windows'])$(key).classList.toggle('active',mode===key)
+ $('info').textContent='Windows 1–'+rows.length+' · Oldest to newest · '+(data.scored?'Isolation Forest':'Model paused because baseline lacks variation')+(timer?' · Refreshing every 60 seconds':'')
+ const sum=k=>rows.reduce((s,r)=>s+r[k],0)
+ $('stats').innerHTML=[['FAILED',sum('failed')],['SUCCESSFUL',sum('success')],['HIGH',rows.filter(r=>r.level==='High').length],['REVIEW',rows.filter(r=>r.level==='Review').length]].map(([k,n])=>'<div class="tile"><small>'+k+'</small><b>'+n.toLocaleString()+'</b></div>').join('')
+ $('filter').value='All';table();draw();choose(rows.find(r=>r.level==='High')||rows.find(r=>r.level==='Review')||rows[0])
+ }catch(e){stop();$('error').textContent=e.message+' Previous results cleared.';rows=[];version++;q('main').hidden=true;$('stamp').textContent='No current results'}
+ finally{busy=false}
+}
+function draw(){
+ if(!rows.length)return
+ const el=q('canvas'),w=el.width=el.clientWidth*2,h=el.height=390,c=el.getContext('2d')
+ const max=Math.max(1,...rows.map(r=>Math.max(r.failed,r.success)))
+ c.font='22px system-ui';c.fillStyle='#abc1da';c.strokeStyle='#30425b'
+ for(let i=0;i<=4;i++){let y=30+i*81;c.fillText(String(Math.round(max*(4-i)/4)),0,y+7);c.beginPath();c.moveTo(135,y);c.lineTo(w,y);c.stroke()}
+ const dx=(w-145)/rows.length
+ rows.forEach((r,i)=>['success','failed'].forEach((k,j)=>{c.fillStyle=j?'#ff9087':'#68e7cb';let height=r[k]/max*324;c.fillRect(138+dx*(i+.1+j*.4),354-height,Math.max(.5,dx*.36),height)}))
+}
+function table(){
+ const shown=rows.filter(r=>$('filter').value==='All'||r.level===$('filter').value)
+ q('tbody').innerHTML=shown.map(r=>'<tr><td>'+r.window+'</td><td>'+r.failed+'</td><td>'+r.success+'</td><td>'+r.sources+'</td><td>'+r.hits+'</td><td>'+(r.scored===false?'N/A':r.anomaly?'Yes':'No')+'</td><td class="'+r.level+'">'+r.level+'</td><td><button data-id="'+r.window+'">Inspect</button></td></tr>').join('')||'<tr><td colspan="8">No matching windows</td></tr>'
+}
+function choose(r){
+ selected=r;version++;$('chosen').textContent='Analyst notes · Window '+r.window;$('answer').textContent=''
+ $('advice').textContent=(r.hits?'Validate the matched addresses against the watchlist owner. ':'')+(r.failed?'Compare failures with scheduled jobs and check for subsequent successful logins.':'Confirm expected activity and logging coverage.')+' An alert alone cannot establish compromise.'
+}
+q('tbody').onclick=e=>{if(e.target.dataset.id)choose(rows[Number(e.target.dataset.id)-1])}
+$('ai').onclick=async()=>{
+ const v=version;$('answer').textContent='Waiting for local model…'
+ try{let a=await post('/explain',JSON.stringify(selected),true);if(v===version)$('answer').textContent='AI draft · Verify before use\n'+a.answer}
+ catch(e){if(v===version)$('answer').textContent=e.message}
+}
+$('download').onclick=()=>{
+ if(!rows.length)return
+ let keys=Object.keys(rows[0]),a=document.createElement('a')
+ a.href=URL.createObjectURL(new Blob([[keys.join(','),...rows.map(r=>keys.map(k=>r[k]).join(','))].join('\r\n')],{type:'text/csv'}))
+ a.download='authentication-review.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)
+}
+$('print').onclick=()=>{if(rows.length)window.print()}
+$('filter').onchange=table;window.onresize=draw
+$('csv').onclick=()=>{$('files').open=true;$('files').scrollIntoView()}
+for(let [id,m] of [['run','csv'],['demo','demo'],['windows','windows']])$(id).onclick=()=>{if(!busy){stop();load(m)}}
+$('live').onclick=()=>{if(timer){stop();$('info').textContent=$('info').textContent.split(' · Refreshing')[0];return}if(!busy){timer=setInterval(()=>load('windows'),60000);$('live').textContent='Stop live';load('windows')}}
+load('demo')
+</script></html>
